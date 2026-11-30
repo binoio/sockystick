@@ -101,6 +101,18 @@ public final class ProxyStateViewModel: ObservableObject {
         Int(proxyPortString.trimmingCharacters(in: .whitespaces)) ?? 1080
     }
 
+    /// The proxy configuration currently entered in the UI.
+    public var currentConfig: ProxyConfig {
+        ProxyConfig(
+            host: proxyHost.trimmingCharacters(in: .whitespaces),
+            port: parsedPort,
+            isEnabled: isProxyEnabled,
+            isAuthenticated: useAuthentication,
+            username: proxyUsername,
+            password: proxyPassword
+        )
+    }
+
     private let proxyManager: NetworkProxyManagerProtocol
     private let keychainAccount: String
     private var cancellables = Set<AnyCancellable>()

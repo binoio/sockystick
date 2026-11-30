@@ -25,6 +25,7 @@
 		B16 /* LogsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17; };
 		B17 /* SOCKS5BridgeServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F18; };
 		B19 /* LANDNSResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19; };
+		B20 /* ProxyQRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20; };
 
 		BT01 /* NetworkProxyManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT01; };
 		BT02 /* ProxyConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT02; };
@@ -74,6 +75,7 @@
 		F17 /* LogsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogsView.swift; sourceTree = "<group>"; };
 		F18 /* SOCKS5BridgeServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOCKS5BridgeServer.swift; sourceTree = "<group>"; };
 		F19 /* LANDNSResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANDNSResolver.swift; sourceTree = "<group>"; };
+		F20 /* ProxyQRCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyQRCodeView.swift; sourceTree = "<group>"; };
 
 		P02 /* Sockystick.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sockystick.app; sourceTree = BUILT_PRODUCTS_DIR; };
 
@@ -180,6 +182,7 @@
 				F09 /* SettingsView.swift */,
 				F10 /* StatusBadgeView.swift */,
 				F17 /* LogsView.swift */,
+				F20 /* ProxyQRCodeView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -351,6 +354,7 @@
 				B16 /* LogsView.swift in Sources */,
 				B17 /* SOCKS5BridgeServer.swift in Sources */,
 				B19 /* LANDNSResolver.swift in Sources */,
+				B20 /* ProxyQRCodeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -468,14 +472,14 @@
 				CODE_SIGN_ENTITLEMENTS = Sockystick/Sockystick.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.0.7;
+				CURRENT_PROJECT_VERSION = 1.0.8;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sockystick/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.binoio.sockystick;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;
@@ -491,14 +495,14 @@
 				CODE_SIGN_ENTITLEMENTS = Sockystick/Sockystick.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.0.7;
+				CURRENT_PROJECT_VERSION = 1.0.8;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sockystick/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.binoio.sockystick;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;

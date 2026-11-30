@@ -10,6 +10,7 @@ import SwiftUI
 public struct ContentView: View {
     @ObservedObject public var viewModel: ProxyStateViewModel
     @Environment(\.openWindow) private var openWindow
+    @State private var showingQRCode = false
 
     public init(viewModel: ProxyStateViewModel) {
         self.viewModel = viewModel
@@ -57,6 +58,16 @@ public struct ContentView: View {
                         }
                         .buttonStyle(.borderless)
                         .font(.caption)
+
+                        Button {
+                            showingQRCode = true
+                        } label: {
+                            Label("QR Code", systemImage: "qrcode")
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                        .help("Show a QR code to import this proxy into Shadowrocket on iOS")
+                        .accessibilityIdentifier("showQRCodeButton")
                     }
                     .padding(.top, 2)
                 }
@@ -117,6 +128,9 @@ public struct ContentView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(Color(NSColor.windowBackgroundColor))
+        }
+        .sheet(isPresented: $showingQRCode) {
+            ProxyQRCodeView(config: viewModel.currentConfig)
         }
         .navigationTitle("Sockystick")
         .toolbar {

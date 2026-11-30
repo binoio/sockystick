@@ -6,6 +6,22 @@
         <description>Most recent updates for Sockystick.</description>
         <language>en</language>
         <item>
+            <title>1.0.8</title>
+            <pubDate>Sun, 29 Nov 2026 20:05:22 -0500</pubDate>
+            <sparkle:version>1.0.8</sparkle:version>
+            <sparkle:shortVersionString>1.0.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>Sockystick 1.0.8</h2>
+<p>Sockystick 1.0.8 can hand your proxy configuration to Shadowrocket on iOS with a QR code, so your iPhone uses the same SOCKS5 server without retyping it.</p>
+<ul>
+  <li><strong>Shadowrocket QR Code</strong>: A new <strong>QR Code</strong> button in the SOCKS5 Proxy Server section shows a QR code of the current host, port, and credentials in Shadowrocket&rsquo;s own <code>socks://</code> link format. Scan it from Shadowrocket&rsquo;s QR import to add the proxy. <strong>Copy Link</strong> puts the same link on the clipboard.</li>
+  <li><strong>Loopback Warning</strong>: The QR sheet warns when the host is <code>127.0.0.1</code> or <code>localhost</code>, since those addresses only reach the Mac and won&rsquo;t work from another device.</li>
+  <li><strong>Credential Notice</strong>: When authentication is on, the sheet notes that the QR code contains your proxy password.</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/binoio/sockystick/releases/download/v1.0.8/Sockystick-1.0.8.zip" length="3936657" type="application/octet-stream" sparkle:edSignature="5v+QF0MyaSqajAYG3yDgIRHm2qwc3JCwh7fTuGGwJNyaSACGmWN0kgUNtHUH7Byog/E/TVMF2kGdCqqeMKEnBg=="/>
+        </item>
+        <item>
             <title>1.0.7</title>
             <pubDate>Fri, 27 Nov 2026 21:09:58 -0500</pubDate>
             <sparkle:version>1.0.7</sparkle:version>
@@ -37,20 +53,6 @@
 </ul>
 ]]></description>
             <enclosure url="https://github.com/binoio/sockystick/releases/download/v1.0.6/Sockystick-1.0.6.zip" length="3784983" type="application/octet-stream" sparkle:edSignature="uBGEMtykyRWmey/wVGD58Wl4neRg7cD+B9xn2f+DZwjOT1Xw+xK+oI//ShVUV2PNDPcHwsj3SdKsGPyZLD9nBA=="/>
-        </item>
-        <item>
-            <title>1.0.5</title>
-            <pubDate>Sun, 13 Sep 2026 09:46:04 -0400</pubDate>
-            <sparkle:version>1.0.5</sparkle:version>
-            <sparkle:shortVersionString>1.0.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<h2>Sockystick 1.0.5</h2>
-<p>Sockystick 1.0.5 aligns the application icon with Apple's macOS Human Interface Guidelines icon grid and Dock proportions.</p>
-<ul>
-  <li><strong>Dock Icon Alignment</strong>: Adjusted the icon layout to Apple's standard 824&times;824 pt squircle grid with standard optical padding and drop shadow, ensuring it renders at the exact same size as all other macOS apps in the Dock.</li>
-</ul>
-]]></description>
-            <enclosure url="https://github.com/binoio/sockystick/releases/download/v1.0.5/Sockystick-1.0.5.zip" length="3730046" type="application/octet-stream" sparkle:edSignature="d14g9C9z1ZrjDg1T/OfateIwtDhG7VW3XaSW6U4Fk9RS9ZNj0VoC2vQ8VYTOhEJyFFFZy9Y426Bv0P1ip2ijBg=="/>
         </item>
     </channel>
 </rss>
