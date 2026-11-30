@@ -75,12 +75,29 @@ public final class LANDNSResolver {
 
     // MARK: - System DNS discovery
 
-    /// First RFC 1918 IPv4 address in the system DNS configuration (DHCP or manual).
+    /// First RFC 1918 IPv4 DNS server: from the active system DNS configuration, else from the
+    /// DHCP lease. macOS prefers IPv6 RDNSS servers when the router advertises them, which can hide
+    /// the DHCP-assigned LAN resolver (e.g. Pi-hole) from the global DNS state entirely.
     public static func systemLANDNSServer() -> String? {
-        guard let store = SCDynamicStoreCreate(nil, "Sockystick" as CFString, nil, nil),
-              let dict = SCDynamicStoreCopyValue(store, "State:/Network/Global/DNS" as CFString) as? [String: Any],
-              let servers = dict["ServerAddresses"] as? [String] else { return nil }
-        return servers.first(where: isPrivateIPv4)
+        guard let store = SCDynamicStoreCreate(nil, "Sockystick" as CFString, nil, nil) else { return nil }
+        if let dict = SCDynamicStoreCopyValue(store, "State:/Network/Global/DNS" as CFString) as? [String: Any],
+           let servers = dict["ServerAddresses"] as? [String],
+           let server = servers.first(where: isPrivateIPv4) {
+            return server
+        }
+        guard let global = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any],
+              let serviceID = global["PrimaryService"] as? String,
+              let dhcp = SCDynamicStoreCopyValue(store, "State:/Network/Service/\(serviceID)/DHCP" as CFString) as? [String: Any],
+              let option6 = dhcp["Option_6"] as? Data else { return nil }
+        return dhcpDNSServers(option6).first(where: isPrivateIPv4)
+    }
+
+    /// Decodes DHCP option 6 (a list of 4-byte IPv4 addresses).
+    static func dhcpDNSServers(_ data: Data) -> [String] {
+        let b = [UInt8](data)
+        return stride(from: 0, to: b.count - b.count % 4, by: 4).map {
+            "\(b[$0]).\(b[$0 + 1]).\(b[$0 + 2]).\(b[$0 + 3])"
+        }
     }
 
     public static func isPrivateIPv4(_ s: String) -> Bool {

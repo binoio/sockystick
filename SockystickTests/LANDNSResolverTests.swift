@@ -50,6 +50,12 @@ final class LANDNSResolverTests: XCTestCase {
         XCTAssertFalse(s.matches(host: "apple.com"))
     }
 
+    func testDHCPOption6Decoding() {
+        let data = Data([192, 168, 7, 202, 45, 90, 28, 189, 1])
+        XCTAssertEqual(LANDNSResolver.dhcpDNSServers(data), ["192.168.7.202", "45.90.28.189"])
+        XCTAssertEqual(LANDNSResolver.dhcpDNSServers(Data()), [])
+    }
+
     func testPrivateIPv4Detection() {
         XCTAssertTrue(LANDNSResolver.isPrivateIPv4("192.168.7.202"))
         XCTAssertTrue(LANDNSResolver.isPrivateIPv4("10.0.0.1"))

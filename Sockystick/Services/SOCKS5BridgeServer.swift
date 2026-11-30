@@ -327,6 +327,10 @@ public final class SOCKS5BridgeServer {
         return d
     }
 
+    /// Upstream TCP connect timeout. A blackholed SYN (e.g. a proxy hostname that resolves to a CDN
+    /// edge which drops the port) would otherwise sit in .preparing until the browser gives up.
+    var upstreamConnectTimeout: TimeInterval = 10
+
     private func connectUpstreamAndPipe(clientConn: NWConnection, clientRequestData: Data, initialPayload: Data) {
         let params = NWParameters.tcp
         params.preferNoProxies = true
@@ -336,6 +340,29 @@ public final class SOCKS5BridgeServer {
             using: params
         )
         trackConnection(upstreamConn)
+
+        let fail: (String) -> Void = { [weak self] reason in
+            guard let self = self else { return }
+            upstreamConn.stateUpdateHandler = nil
+            LogStore.log(
+                level: .error,
+                category: "Bridge",
+                message: "Bridge failed connecting to remote SOCKS5 server \(self.upstreamHost):\(self.upstreamPort)",
+                details: reason
+            )
+            self.closeConnection(upstreamConn)
+            self.sendClientErrorReply(clientConn: clientConn, rep: 0x05)
+        }
+
+        queue.asyncAfter(deadline: .now() + upstreamConnectTimeout) {
+            switch upstreamConn.state {
+            case .setup, .preparing, .waiting:
+                guard upstreamConn.stateUpdateHandler != nil else { return }
+                fail("Timed out after \(Int(self.upstreamConnectTimeout))s connecting to \(self.upstreamHost):\(self.upstreamPort)")
+            default:
+                break
+            }
+        }
 
         upstreamConn.stateUpdateHandler = { [weak self] state in
             guard let self = self else { return }
@@ -350,15 +377,7 @@ public final class SOCKS5BridgeServer {
             case .failed(let err), .waiting(let err):
                 // .waiting (refused / no route) would otherwise retry forever and leave the
                 // browser hanging; fail fast with "connection refused" instead.
-                upstreamConn.stateUpdateHandler = nil
-                LogStore.log(
-                    level: .error,
-                    category: "Bridge",
-                    message: "Bridge failed connecting to remote SOCKS5 server \(self.upstreamHost):\(self.upstreamPort)",
-                    details: err.localizedDescription
-                )
-                self.closeConnection(upstreamConn)
-                self.sendClientErrorReply(clientConn: clientConn, rep: 0x05)
+                fail(err.localizedDescription)
             default:
                 break
             }

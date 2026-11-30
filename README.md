@@ -8,7 +8,7 @@ A macOS GUI Dock and Menu Bar app for quickly toggling SOCKS5 proxy configuratio
 
 - **One-Click Proxy Toggle**: Easily enable or disable SOCKS5 proxy state on active default or selected network interfaces (`Wi-Fi`, `Ethernet`).
 - **Dock & Menu Bar Modes**: Control proxy settings from the status item popover or the main desktop window.
-- **LAN DNS Resolution**: Resolves hostnames on your LAN DNS server (e.g. Pi-hole) before forwarding, so split-horizon names reach LAN vhosts instead of WAN addresses when the remote proxy's resolver disagrees. Falls back to remote resolution on failure. Configurable in **Settings → General**.
+- **LAN DNS Resolution**: Resolves hostnames on your LAN DNS server (e.g. Pi-hole) before forwarding, so split-horizon names reach LAN vhosts instead of WAN addresses when the remote proxy's resolver disagrees. The LAN DNS server is auto-detected from the system DNS configuration or the DHCP lease. Falls back to remote resolution on failure. Configurable in **Settings → General**.
 - **Shadowrocket QR Code**: Show a QR code of the current proxy configuration that Shadowrocket on iOS can scan to add the same SOCKS5 server.
 - **Auto-Detection**: Automatically identifies your active default network device (e.g. `en0`) and maps it to the system network setup service.
 - **Sparkle 2 Updates**: Integrated automatic software updates signed with EdDSA keys.
