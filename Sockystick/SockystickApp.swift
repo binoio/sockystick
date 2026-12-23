@@ -52,6 +52,7 @@ class SockystickAppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard NSClassFromString("XCTestCase") == nil else { return .terminateNow }
         LogStore.log(level: .info, category: "Lifecycle", message: "applicationShouldTerminate: Disabling SOCKS5 proxy on exit")
         proxyViewModel?.disableProxyOnQuit()
         NetworkProxyManager.shared.disableAllSOCKSProxies(priorityInterfaceName: proxyViewModel?.activeInterface?.name)
@@ -59,6 +60,7 @@ class SockystickAppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        guard NSClassFromString("XCTestCase") == nil else { return }
         LogStore.log(level: .info, category: "Lifecycle", message: "applicationWillTerminate: Disabling SOCKS5 proxy on exit")
         proxyViewModel?.disableProxyOnQuit()
         NetworkProxyManager.shared.disableAllSOCKSProxies(priorityInterfaceName: proxyViewModel?.activeInterface?.name)

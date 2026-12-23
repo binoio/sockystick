@@ -148,11 +148,14 @@ public final class ProxyStateViewModel: ObservableObject {
     ) {
         self.proxyManager = proxyManager
         self.keychainAccount = keychainAccount
+
+        // The unit test host must leave the user's real proxy and credentials alone.
+        let isUnitTestHost = NSClassFromString("XCTestCase") != nil && proxyManager is NetworkProxyManager
         
         let savedHost = UserDefaults.standard.string(forKey: "sockystick.proxyHost") ?? "127.0.0.1"
         let savedPort = UserDefaults.standard.string(forKey: "sockystick.proxyPort") ?? "1080"
         let savedUser = UserDefaults.standard.string(forKey: "sockystick.proxyUsername") ?? ""
-        let savedPass = KeychainHelper.shared.readPassword(forAccount: keychainAccount) ?? ""
+        let savedPass = isUnitTestHost ? "" : (KeychainHelper.shared.readPassword(forAccount: keychainAccount) ?? "")
         
         let hasAuth = (!savedUser.isEmpty || !savedPass.isEmpty) || UserDefaults.standard.bool(forKey: "sockystick.useAuthentication")
         let savedAutoStart = UserDefaults.standard.bool(forKey: "sockystick.autoStartProxyOnLaunch")
@@ -174,6 +177,7 @@ public final class ProxyStateViewModel: ObservableObject {
         self.resetSafariNetworkingOnToggle = savedResetSafari
         self.launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
+        guard !isUnitTestHost else { return }
         setupPersistenceSubscribers()
         
         refreshStatus()

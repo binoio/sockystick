@@ -41,8 +41,17 @@ final class SOCKS5BridgeServerTests: XCTestCase {
         super.tearDown()
     }
 
-    func testServerStartAndStop() {
+    private func waitUntil(_ condition: () -> Bool) async throws -> Bool {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition() && Date() < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return condition()
+    }
+
+    func testServerStartAndStop() async throws {
         let bridge = SOCKS5BridgeServer()
+        defer { bridge.stop() }
         bridge.stop()
         XCTAssertFalse(bridge.isRunning)
 
@@ -54,28 +63,14 @@ final class SOCKS5BridgeServerTests: XCTestCase {
             password: "testpassword"
         ))
 
-        let expectation = XCTestExpectation(description: "Server ready state")
-        let startTime = Date()
-        func checkRunning() {
-            if bridge.isRunning {
-                XCTAssertEqual(bridge.listeningPort, 10899)
-                bridge.stop()
-                XCTAssertFalse(bridge.isRunning)
-                expectation.fulfill()
-            } else if Date().timeIntervalSince(startTime) < 2.0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                    checkRunning()
-                }
-            } else {
-                XCTFail("Server failed to reach running state within 2 seconds")
-            }
-        }
-        checkRunning()
-
-        wait(for: [expectation], timeout: 2.5)
+        let running = try await waitUntil { bridge.isRunning }
+        XCTAssertTrue(running, "Bridge listener should become ready")
+        XCTAssertEqual(bridge.listeningPort, 10899)
+        bridge.stop()
+        XCTAssertFalse(bridge.isRunning)
     }
 
-    func testStopCancelsActiveClientConnections() {
+    func testStopCancelsActiveClientConnections() async throws {
         let bridge = SOCKS5BridgeServer()
         defer { bridge.stop() }
 
@@ -87,37 +82,18 @@ final class SOCKS5BridgeServerTests: XCTestCase {
             password: "testpassword"
         ))
 
-        let readyExp = XCTestExpectation(description: "Bridge listener ready")
-        let startTime = Date()
-        func waitForReady() {
-            if bridge.isRunning {
-                readyExp.fulfill()
-            } else if Date().timeIntervalSince(startTime) < 2.0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { waitForReady() }
-            }
-        }
-        waitForReady()
-        wait(for: [readyExp], timeout: 2.5)
+        let running = try await waitUntil { bridge.isRunning }
+        XCTAssertTrue(running, "Bridge listener should become ready")
 
         let client = NWConnection(host: "127.0.0.1", port: 10898, using: .tcp)
-        let connectedExp = XCTestExpectation(description: "Client connected and tracked")
-        client.stateUpdateHandler = { state in
-            if case .ready = state {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    if bridge.activeConnectionCount >= 1 {
-                        connectedExp.fulfill()
-                    }
-                }
-            }
-        }
+        defer { client.cancel() }
         client.start(queue: DispatchQueue(label: "test.client"))
-        wait(for: [connectedExp], timeout: 2.5)
-        XCTAssertGreaterThanOrEqual(bridge.activeConnectionCount, 1)
+        let connected = try await waitUntil { bridge.activeConnectionCount >= 1 }
+        XCTAssertTrue(connected, "Client should connect and be tracked")
 
         bridge.stop()
         XCTAssertFalse(bridge.isRunning)
         XCTAssertEqual(bridge.activeConnectionCount, 0)
-        client.cancel()
     }
 
     func testUnreachableUpstreamFailsFastInsteadOfHanging() throws {

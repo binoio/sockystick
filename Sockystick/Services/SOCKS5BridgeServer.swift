@@ -9,10 +9,11 @@ import Network
 public final class SOCKS5BridgeServer {
     public static let shared = SOCKS5BridgeServer()
 
-    public private(set) var isRunning: Bool = false
+    public var isRunning: Bool { onQueueSync { running } }
     public private(set) var listeningPort: UInt16 = 10800
 
     private var listener: NWListener?
+    private var running = false
     private let queue = DispatchQueue(label: "com.sockystick.socks5bridge", qos: .userInitiated)
     private let queueKey = DispatchSpecificKey<Void>()
     private var activeConnections: [ObjectIdentifier: NWConnection] = [:]
@@ -101,7 +102,7 @@ public final class SOCKS5BridgeServer {
         listener.stateUpdateHandler = { [weak self] state in
             switch state {
             case .ready:
-                self?.isRunning = true
+                self?.running = true
                 LogStore.log(
                     level: .success,
                     category: "Bridge",
@@ -109,7 +110,7 @@ public final class SOCKS5BridgeServer {
                     details: "Forwarding with RFC 1929 authentication to remote proxy \(upstreamHost):\(upstreamPort) (User: \(username))"
                 )
             case .failed(let err):
-                self?.isRunning = false
+                self?.running = false
                 LogStore.log(
                     level: .error,
                     category: "Bridge",
@@ -117,7 +118,7 @@ public final class SOCKS5BridgeServer {
                     details: err.localizedDescription
                 )
             case .cancelled:
-                self?.isRunning = false
+                self?.running = false
                 LogStore.log(
                     level: .info,
                     category: "Bridge",
@@ -135,7 +136,7 @@ public final class SOCKS5BridgeServer {
         let closedCount: Int = onQueueSync {
             listener?.cancel()
             listener = nil
-            isRunning = false
+            running = false
 
             let count = activeConnections.count
             for connection in activeConnections.values {
