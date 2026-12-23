@@ -6,32 +6,36 @@
 import SwiftUI
 
 public struct StatusBadgeView: View {
-    public let isEnabled: Bool
+    let status: ProxyStateViewModel.ConnectionStatus
 
-    public init(isEnabled: Bool) {
-        self.isEnabled = isEnabled
+    private var color: Color {
+        switch status {
+        case .disabled: return .gray
+        case .checking, .failed: return .orange
+        case .reachable: return .green
+        }
     }
 
     public var body: some View {
         HStack(spacing: 6) {
             Circle()
-                .fill(isEnabled ? Color.green : Color.gray)
+                .fill(color)
                 .frame(width: 8, height: 8)
-                .shadow(color: isEnabled ? Color.green.opacity(0.6) : Color.clear, radius: 4)
+                .shadow(color: color.opacity(0.6), radius: 4)
             
-            Text(isEnabled ? "SOCKS5 Active" : "Proxy Disabled")
+            Text(status.label)
                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundColor(isEnabled ? .green : .secondary)
+                .foregroundColor(status == .disabled ? .secondary : color)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
         .background(
             Capsule()
-                .fill(isEnabled ? Color.green.opacity(0.15) : Color.gray.opacity(0.12))
+                .fill(color.opacity(0.15))
         )
         .overlay(
             Capsule()
-                .strokeBorder(isEnabled ? Color.green.opacity(0.3) : Color.gray.opacity(0.2), lineWidth: 1)
+                .strokeBorder(color.opacity(0.3), lineWidth: 1)
         )
     }
 }

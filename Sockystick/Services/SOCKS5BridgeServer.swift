@@ -597,3 +597,105 @@ public final class SOCKS5BridgeServer {
         }))
     }
 }
+
+/// Checks the upstream SOCKS5 handshake without contacting a third-party destination.
+final class SOCKS5Probe: @unchecked Sendable {
+    // Connection callbacks and completion all run on this queue.
+    private let queue = DispatchQueue(label: "com.sockystick.proxy-probe")
+    private let connection: NWConnection
+    private let endpoint: String
+    private var continuation: CheckedContinuation<String?, Never>?
+
+    private init(config: ProxyConfig, port: NWEndpoint.Port, continuation: CheckedContinuation<String?, Never>) {
+        let parameters = NWParameters.tcp
+        // Dial the upstream directly when the Mac's system proxy points at our bridge.
+        parameters.preferNoProxies = true
+        connection = NWConnection(host: NWEndpoint.Host(config.host), port: port, using: parameters)
+        endpoint = "\(config.host):\(config.port)"
+        self.continuation = continuation
+    }
+
+    static func check(_ config: ProxyConfig) async -> String? {
+        guard !config.host.isEmpty, let port = UInt16(exactly: config.port),
+              let endpointPort = NWEndpoint.Port(rawValue: port), port != 0 else {
+            return "Invalid SOCKS5 host or port"
+        }
+
+        let username = Data(config.username.utf8)
+        let password = Data(config.password.utf8)
+        if config.isAuthenticated && (!(1...255).contains(username.count) || password.count > 255) {
+            return "Invalid SOCKS5 credentials"
+        }
+
+        let authRequest: Data?
+        if config.isAuthenticated {
+            var request = Data([0x01, UInt8(username.count)])
+            request.append(username)
+            request.append(UInt8(password.count))
+            request.append(password)
+            authRequest = request
+        } else {
+            authRequest = nil
+        }
+
+        return await withCheckedContinuation { continuation in
+            let probe = SOCKS5Probe(config: config, port: endpointPort, continuation: continuation)
+            probe.start(authRequest: authRequest)
+        }
+    }
+
+    private func start(authRequest: Data?) {
+        let method: UInt8 = authRequest == nil ? 0x00 : 0x02
+        connection.stateUpdateHandler = { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case .ready:
+                self.exchange(Data([0x05, 0x01, method])) { response in
+                    guard response == Data([0x05, method]) else {
+                        self.finish("SOCKS5 handshake rejected by \(self.endpoint)")
+                        return
+                    }
+                    guard let authRequest else {
+                        self.finish(nil)
+                        return
+                    }
+                    self.exchange(authRequest) { response in
+                        self.finish(response == Data([0x01, 0x00]) ? nil : "SOCKS5 authentication failed at \(self.endpoint)")
+                    }
+                }
+            case .failed:
+                self.finish("Could not reach SOCKS5 proxy at \(self.endpoint)")
+            default:
+                break
+            }
+        }
+        queue.asyncAfter(deadline: .now() + 4) {
+            self.finish("SOCKS5 proxy at \(self.endpoint) timed out")
+        }
+        connection.start(queue: queue)
+    }
+
+    private func exchange(_ request: Data, completion: @escaping (Data) -> Void) {
+        connection.send(content: request, completion: .contentProcessed { error in
+            guard error == nil else {
+                self.finish("Could not communicate with \(self.endpoint)")
+                return
+            }
+            self.connection.receive(minimumIncompleteLength: 2, maximumLength: 2) { data, _, _, error in
+                guard error == nil, let data, data.count == 2 else {
+                    self.finish("Incomplete SOCKS5 response from \(self.endpoint)")
+                    return
+                }
+                completion(data)
+            }
+        })
+    }
+
+    private func finish(_ error: String?) {
+        guard let continuation else { return }
+        self.continuation = nil
+        connection.stateUpdateHandler = nil
+        connection.cancel()
+        continuation.resume(returning: error)
+    }
+}

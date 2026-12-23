@@ -27,7 +27,7 @@ public struct MenuBarView: View {
 
     public var body: some View {
         // MARK: - Status & Active Config Header
-        Button("SOCKS5 Proxy: \(viewModel.isProxyEnabled ? "Active" : "Disabled")") {}
+        Text(viewModel.displayedStatusMessage)
             .disabled(true)
 
         if let iface = viewModel.activeInterface {
@@ -90,48 +90,45 @@ public struct MenuBarView: View {
     }
 }
 
-// MARK: - Menu Bar Vector Icon Generation
-public enum MenuBarIcon {
-    public static let disconnected: NSImage = createStickImage(withPuck: false)
-    public static let connected: NSImage = createStickImage(withPuck: true)
+// MARK: - Menu Bar Icon
+enum MenuBarIcon {
+    static let disconnected = makeSockImage(isReachable: false)
+    static let connected = makeSockImage(isReachable: true)
 
-    public static func createStickImage(withPuck: Bool) -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size, flipped: false) { _ in
-            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
-            let black = NSColor.black.cgColor
-            ctx.setFillColor(black)
-            
-            // Balanced vector bounds within 18x18 pt canvas
-            let stickPath = CGMutablePath()
-            // Handle knob at top-left
-            stickPath.move(to: CGPoint(x: 2.6, y: 16.5))
-            stickPath.addLine(to: CGPoint(x: 4.4, y: 16.5))
-            stickPath.addLine(to: CGPoint(x: 3.9, y: 15.0))
-            // Shaft right side
-            stickPath.addLine(to: CGPoint(x: 8.6, y: 4.8))
-            // Blade top side
-            stickPath.addLine(to: CGPoint(x: 13.0, y: 4.8))
-            // Blade toe
-            stickPath.addArc(tangent1End: CGPoint(x: 14.0, y: 4.8), tangent2End: CGPoint(x: 14.0, y: 2.8), radius: 1.0)
-            stickPath.addArc(tangent1End: CGPoint(x: 14.0, y: 2.8), tangent2End: CGPoint(x: 13.0, y: 2.8), radius: 1.0)
-            // Blade bottom (ice level)
-            stickPath.addLine(to: CGPoint(x: 7.2, y: 2.8))
-            // Heel
-            stickPath.addArc(tangent1End: CGPoint(x: 6.2, y: 2.8), tangent2End: CGPoint(x: 6.6, y: 4.4), radius: 1.2)
-            // Shaft left side
-            stickPath.addLine(to: CGPoint(x: 2.2, y: 15.0))
-            stickPath.closeSubpath()
-            
-            ctx.addPath(stickPath)
-            ctx.fillPath()
-            
-            if withPuck {
-                // Hockey puck disc on the ice ahead of the blade toe
-                let puckRect = CGRect(x: 14.8, y: 2.8, width: 2.4, height: 2.0)
-                let puckPath = CGPath(roundedRect: puckRect, cornerWidth: 0.6, cornerHeight: 0.6, transform: nil)
-                ctx.addPath(puckPath)
-                ctx.fillPath()
+    private static func makeSockImage(isReachable: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.setFill()
+
+            // Follow the app icon's angled cuff, rounded heel and left-facing toe.
+            let sock = NSBezierPath()
+            sock.move(to: NSPoint(x: 9, y: 16.5))
+            sock.line(to: NSPoint(x: 14.4, y: 15))
+            sock.line(to: NSPoint(x: 12.7, y: 9.2))
+            sock.curve(to: NSPoint(x: 12.3, y: 6), controlPoint1: NSPoint(x: 12.2, y: 7.7), controlPoint2: NSPoint(x: 13.3, y: 7))
+            sock.curve(to: NSPoint(x: 8.2, y: 3.8), controlPoint1: NSPoint(x: 11.4, y: 5.1), controlPoint2: NSPoint(x: 9.4, y: 4.6))
+            sock.line(to: NSPoint(x: 5, y: 1.8))
+            sock.curve(to: NSPoint(x: 1.6, y: 4.9), controlPoint1: NSPoint(x: 1.9, y: 0.3), controlPoint2: NSPoint(x: 0.1, y: 2.9))
+            sock.curve(to: NSPoint(x: 6.5, y: 9.4), controlPoint1: NSPoint(x: 2.7, y: 6.3), controlPoint2: NSPoint(x: 5.6, y: 7.9))
+            sock.curve(to: NSPoint(x: 9, y: 16.5), controlPoint1: NSPoint(x: 7.5, y: 11), controlPoint2: NSPoint(x: 8.2, y: 14))
+            sock.close()
+            sock.fill()
+
+            // Cut out bands from the cuff and foot to echo the app icon's stripes.
+            NSGraphicsContext.saveGraphicsState()
+            sock.addClip()
+            let context = NSGraphicsContext.current?.cgContext
+            context?.setBlendMode(.clear)
+            let stripes = NSBezierPath()
+            stripes.lineWidth = 1.25
+            stripes.move(to: NSPoint(x: 7.5, y: 13.6))
+            stripes.line(to: NSPoint(x: 14.5, y: 11.7))
+            stripes.move(to: NSPoint(x: 3.4, y: 7.4))
+            stripes.line(to: NSPoint(x: 7.7, y: 2.1))
+            stripes.stroke()
+            NSGraphicsContext.restoreGraphicsState()
+
+            if isReachable {
+                NSBezierPath(ovalIn: NSRect(x: 14.2, y: 3.5, width: 3.2, height: 3.2)).fill()
             }
             return true
         }

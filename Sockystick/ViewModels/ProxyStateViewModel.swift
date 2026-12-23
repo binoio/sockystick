@@ -97,6 +97,27 @@ public final class ProxyStateViewModel: ObservableObject {
     @Published public var isUpdating: Bool = false
     @Published public var lastRefreshTime: Date? = nil
 
+    enum ConnectionStatus: Equatable {
+        case disabled, checking, reachable, failed(String)
+
+        var label: String {
+            switch self {
+            case .disabled: return "Proxy Disabled"
+            case .checking: return "Checking Proxy…"
+            case .reachable: return "SOCKS5 Reachable"
+            case .failed: return "Proxy Check Failed"
+            }
+        }
+    }
+
+    @Published private(set) var connectionStatus: ConnectionStatus = .disabled
+
+    var displayedStatusMessage: String {
+        if case .failed(let message) = connectionStatus { return message }
+        if connectionStatus == .checking { return connectionStatus.label }
+        return statusMessage
+    }
+
     public var parsedPort: Int {
         Int(proxyPortString.trimmingCharacters(in: .whitespaces)) ?? 1080
     }
@@ -117,6 +138,9 @@ public final class ProxyStateViewModel: ObservableObject {
     private let keychainAccount: String
     private var cancellables = Set<AnyCancellable>()
     private var timer: Timer?
+    private var probeConfig: ProxyConfig?
+    private var probeID: UUID?
+    private var lastProbeTime: Date?
 
     public init(
         proxyManager: NetworkProxyManagerProtocol = NetworkProxyManager.shared,
@@ -170,7 +194,7 @@ public final class ProxyStateViewModel: ObservableObject {
             .sink { [weak self] host in
                 UserDefaults.standard.set(host, forKey: "sockystick.proxyHost")
                 if let self = self, self.isProxyEnabled {
-                    self.setProxyState(true)
+                    self.scheduleProxyReconfiguration()
                 }
             }
             .store(in: &cancellables)
@@ -180,7 +204,7 @@ public final class ProxyStateViewModel: ObservableObject {
             .sink { [weak self] port in
                 UserDefaults.standard.set(port, forKey: "sockystick.proxyPort")
                 if let self = self, self.isProxyEnabled {
-                    self.setProxyState(true)
+                    self.scheduleProxyReconfiguration()
                 }
             }
             .store(in: &cancellables)
@@ -190,7 +214,7 @@ public final class ProxyStateViewModel: ObservableObject {
             .sink { [weak self] useAuth in
                 UserDefaults.standard.set(useAuth, forKey: "sockystick.useAuthentication")
                 if let self = self, self.isProxyEnabled {
-                    self.setProxyState(true)
+                    self.scheduleProxyReconfiguration()
                 }
             }
             .store(in: &cancellables)
@@ -203,7 +227,7 @@ public final class ProxyStateViewModel: ObservableObject {
                     self.useAuthentication = true
                 }
                 if let self = self, self.isProxyEnabled {
-                    self.setProxyState(true)
+                    self.scheduleProxyReconfiguration()
                 }
             }
             .store(in: &cancellables)
@@ -217,10 +241,22 @@ public final class ProxyStateViewModel: ObservableObject {
                     self.useAuthentication = true
                 }
                 if self.isProxyEnabled {
-                    self.setProxyState(true)
+                    self.scheduleProxyReconfiguration()
                 }
             }
             .store(in: &cancellables)
+    }
+
+    private var reconfigurationPending = false
+
+    private func scheduleProxyReconfiguration() {
+        guard !reconfigurationPending else { return }
+        reconfigurationPending = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.reconfigurationPending = false
+            if self.isProxyEnabled { self.setProxyState(true) }
+        }
     }
 
     deinit {
@@ -254,6 +290,7 @@ public final class ProxyStateViewModel: ObservableObject {
             let currentProxy = proxyManager.getSOCKSProxy(for: currentIface.name)
             let prevEnabled = self.isProxyEnabled
             self.isProxyEnabled = currentProxy.isEnabled
+            checkConnection(currentProxy, force: !silent)
 
             if currentProxy.isEnabled {
                 let authStr = useAuthentication ? " (Auth: \(proxyUsername))" : ""
@@ -270,6 +307,7 @@ public final class ProxyStateViewModel: ObservableObject {
                 )
             }
         } else {
+            checkConnection(ProxyConfig())
             statusMessage = "No active network interfaces found"
             isProxyEnabled = false
             if !silent {
@@ -279,6 +317,48 @@ public final class ProxyStateViewModel: ObservableObject {
 
         lastRefreshTime = Date()
         if !silent { isUpdating = false }
+    }
+
+    private func checkConnection(_ systemConfig: ProxyConfig, force: Bool = false) {
+        guard systemConfig.isEnabled else {
+            probeID = nil
+            probeConfig = nil
+            lastProbeTime = nil
+            connectionStatus = .disabled
+            return
+        }
+
+        var config = systemConfig
+        if systemConfig.host == "127.0.0.1", systemConfig.port == 10800,
+           useAuthentication || lanDNSEnabled {
+            config = currentConfig
+            config.username = config.username.trimmingCharacters(in: .whitespaces)
+        }
+
+        if probeConfig == config {
+            if probeID != nil { return }
+            if !force, let lastProbeTime, Date().timeIntervalSince(lastProbeTime) < 15 { return }
+        } else {
+            connectionStatus = .checking
+        }
+
+        let id = UUID()
+        probeID = id
+        probeConfig = config
+        Task { [weak self] in
+            let error = await SOCKS5Probe.check(config)
+            guard let self, self.probeID == id else { return }
+            self.probeID = nil
+            self.lastProbeTime = Date()
+            if let error {
+                if self.connectionStatus != .failed(error) {
+                    LogStore.log(level: .error, category: "Proxy", message: error)
+                }
+                self.connectionStatus = .failed(error)
+            } else {
+                self.connectionStatus = .reachable
+            }
+        }
     }
 
     public func toggleProxy() {
@@ -327,6 +407,7 @@ public final class ProxyStateViewModel: ObservableObject {
             password: password
         )
         self.isProxyEnabled = resultConfig.isEnabled
+        checkConnection(resultConfig, force: true)
 
         if resultConfig.isEnabled != previousEnabled {
             resetSafariNetworkingIfEnabled()
@@ -390,6 +471,7 @@ public final class ProxyStateViewModel: ObservableObject {
         proxyManager.disableAllSOCKSProxies(priorityInterfaceName: priority)
         SOCKS5BridgeServer.shared.stop()
         self.isProxyEnabled = false
+        checkConnection(ProxyConfig())
         self.statusMessage = "SOCKS5 Proxy Disabled"
         if wasEnabled {
             resetSafariNetworkingIfEnabled(synchronous: true)

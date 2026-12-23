@@ -137,9 +137,9 @@ struct SockystickApp: App {
                 }
             )
         } label: {
-            Image(nsImage: proxyViewModel.isProxyEnabled ? MenuBarIcon.connected : MenuBarIcon.disconnected)
+            Image(nsImage: proxyViewModel.connectionStatus == .reachable ? MenuBarIcon.connected : MenuBarIcon.disconnected)
                 .renderingMode(.template)
-                .help(proxyViewModel.isProxyEnabled ? "Sockystick: SOCKS5 Active" : "Sockystick: SOCKS5 Disconnected")
+                .help(proxyViewModel.displayedStatusMessage)
         }
         .menuBarExtraStyle(.menu)
 

@@ -9,7 +9,6 @@ import SwiftUI
 
 public struct ContentView: View {
     @ObservedObject public var viewModel: ProxyStateViewModel
-    @Environment(\.openWindow) private var openWindow
     @State private var showingQRCode = false
 
     public init(viewModel: ProxyStateViewModel) {
@@ -75,7 +74,7 @@ public struct ContentView: View {
                 // MARK: - Action Row Section
                 Section {
                     HStack {
-                        StatusBadgeView(isEnabled: viewModel.isProxyEnabled)
+                        StatusBadgeView(status: viewModel.connectionStatus)
 
                         Spacer()
 
@@ -101,20 +100,13 @@ public struct ContentView: View {
             HStack {
                 Image(systemName: viewModel.useAuthentication ? "lock.shield" : "info.circle")
                     .foregroundColor(.secondary)
-                Text(viewModel.statusMessage)
+                Text(viewModel.displayedStatusMessage)
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
+                    .help(viewModel.displayedStatusMessage)
 
                 Spacer()
-
-                Button(action: {
-                    openWindow(id: "logs")
-                }) {
-                    Image(systemName: "scroll")
-                }
-                .buttonStyle(.plain)
-                .help("Open Diagnostic Logs")
 
                 Button(action: {
                     viewModel.refreshStatus()
@@ -133,16 +125,6 @@ public struct ContentView: View {
             ProxyQRCodeView(config: viewModel.currentConfig)
         }
         .navigationTitle("Sockystick")
-        .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Button {
-                    openWindow(id: "logs")
-                } label: {
-                    Label("Logs", systemImage: "scroll")
-                }
-                .help("Open Diagnostic Logs (Cmd+Option+L)")
-            }
-        }
         .frame(minWidth: 480, idealWidth: 520, maxWidth: 580, minHeight: 480, idealHeight: 520, maxHeight: 600)
     }
 }
