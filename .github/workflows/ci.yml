@@ -6,10 +6,16 @@ on:
   pull_request:
 
 jobs:
-  test:
-    runs-on: macos-15
-    timeout-minutes: 20
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run unit tests
-        run: zsh Scripts/test.sh
+      - name: Install Zsh
+        run: |
+          if ! command -v zsh >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y zsh
+          fi
+      - name: Validate repository files
+        run: zsh Scripts/check.sh

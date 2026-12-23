@@ -28,7 +28,10 @@ zsh Scripts/build.sh
 # Run Debug app
 zsh Scripts/run.sh
 
-# Run test suite
+# Run cross-platform repository checks
+zsh Scripts/check.sh
+
+# Run native macOS test suite
 zsh Scripts/test.sh
 
 # Run unit and UI test suite
@@ -37,6 +40,8 @@ zsh Scripts/test.sh --ui
 # Render icon assets
 xcrun swift Scripts/generate_icon.swift
 ```
+
+GitHub Actions runs the cross-platform repository checks on Linux. Run the native Xcode test suite locally on macOS before releasing.
 
 ## Release Workflow
 
