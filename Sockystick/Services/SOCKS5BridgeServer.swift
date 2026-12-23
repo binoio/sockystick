@@ -645,18 +645,18 @@ final class SOCKS5Probe: @unchecked Sendable {
     }
 
     private func start(authRequest: Data?) {
-        let method: UInt8 = authRequest == nil ? 0x00 : 0x02
+        let greeting = authRequest == nil ? Data([0x05, 0x01, 0x00]) : Data([0x05, 0x02, 0x00, 0x02])
         connection.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
             switch state {
             case .ready:
-                self.exchange(Data([0x05, 0x01, method])) { response in
-                    guard response == Data([0x05, method]) else {
-                        self.finish("SOCKS5 handshake rejected by \(self.endpoint)")
+                self.exchange(greeting) { response in
+                    if response == Data([0x05, 0x00]) {
+                        self.finish(nil)
                         return
                     }
-                    guard let authRequest else {
-                        self.finish(nil)
+                    guard response == Data([0x05, 0x02]), let authRequest else {
+                        self.finish("SOCKS5 handshake rejected by \(self.endpoint)")
                         return
                     }
                     self.exchange(authRequest) { response in

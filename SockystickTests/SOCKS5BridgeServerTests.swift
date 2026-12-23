@@ -9,6 +9,34 @@ import Network
 
 final class SOCKS5BridgeServerTests: XCTestCase {
 
+    func testProbeAcceptsUnauthenticatedServerWhenCredentialsAreConfigured() async throws {
+        let listener = try NWListener(using: .tcp, on: .any)
+        defer { listener.cancel() }
+
+        let ready = expectation(description: "SOCKS5 server ready")
+        let queue = DispatchQueue(label: "test.probe.server")
+        listener.stateUpdateHandler = { state in
+            if case .ready = state { ready.fulfill() }
+        }
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 4, maximumLength: 4) { greeting, _, _, _ in
+                XCTAssertEqual(greeting, Data([0x05, 0x02, 0x00, 0x02]))
+                connection.send(content: Data([0x05, 0x00]), completion: .contentProcessed { _ in
+                    connection.cancel()
+                })
+            }
+        }
+        listener.start(queue: queue)
+        await fulfillment(of: [ready], timeout: 3)
+
+        let port = try XCTUnwrap(listener.port)
+        let config = ProxyConfig(host: "127.0.0.1", port: Int(port.rawValue), isEnabled: true,
+                                 isAuthenticated: true, username: "testuser", password: "testpassword")
+        let error = await SOCKS5Probe.check(config)
+        XCTAssertNil(error)
+    }
+
     override func tearDown() {
         super.tearDown()
     }
